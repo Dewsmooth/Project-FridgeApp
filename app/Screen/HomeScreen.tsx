@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { Ionicons } from "@expo/vector-icons"; // ✅ เพิ่มการนำเข้าไอคอน
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -9,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import API from "../../config"; // ✅ นำเข้า config
+import API from "../../config";
 
 interface Ingredient {
   id: number;
@@ -28,9 +29,9 @@ const IngredientsListScreen: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
-  const API_URL = API.GG; // ✅ ใช้จาก config
+  const API_URL = API.GG;
 
-  const fetchIngredients = async () => {
+  const fetchIngredients = useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch(API_URL);
@@ -41,11 +42,11 @@ const IngredientsListScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [API_URL]);
 
   useEffect(() => {
     fetchIngredients();
-  }, []);
+  }, [fetchIngredients]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -59,11 +60,14 @@ const IngredientsListScreen: React.FC = () => {
       : ingredients.filter((item) => item.category === selectedCategory);
 
   const renderItem = ({ item }: { item: Ingredient }) => (
-    <View style={styles.card}>
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() => console.log("เปิดดูรายละเอียดของ:", item.name)}
+    >
       <Image
         source={
           item.image
-            ? { uri: `${API.BASE_URL}/${item.image}` } // ✅ ใช้ BASE_URL จาก config
+            ? { uri: `${API.BASE_URL}/${item.image}` }
             : require("../../assets/placeholder.png")
         }
         style={styles.image}
@@ -74,11 +78,23 @@ const IngredientsListScreen: React.FC = () => {
         <Text style={styles.text}>ปริมาณ: {item.quantity}</Text>
         <Text style={styles.expire}>หมดอายุ: {item.expiration_date}</Text>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
     <View style={styles.container}>
+      {/* 🔹 ส่วนหัวข้อ + ไอคอนแจ้งเตือน */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>รายการวัตถุดิบ</Text>
+        <TouchableOpacity
+          onPress={() => console.log("กดดูการแจ้งเตือน")}
+          style={styles.iconButton}
+        >
+          <Ionicons name="notifications-outline" size={26} color="#333" />
+        </TouchableOpacity>
+      </View>
+
+      {/* 🔸 แถบหมวดหมู่ */}
       <View style={styles.categoryBar}>
         {categories.map((cat) => (
           <TouchableOpacity
@@ -102,10 +118,11 @@ const IngredientsListScreen: React.FC = () => {
         ))}
       </View>
 
+      {/* 🔸 แสดงข้อมูล */}
       {loading ? (
         <View style={styles.loader}>
-          <ActivityIndicator size="large" color="#4CAF50" />
-          <Text style={{ marginTop: 8 }}>กำลังโหลดข้อมูล...</Text>
+          <ActivityIndicator size="large" color="#FF7A00" />
+          <Text style={{ marginTop: 8, color: "#666" }}>กำลังโหลดข้อมูล...</Text>
         </View>
       ) : (
         <FlatList
@@ -118,77 +135,146 @@ const IngredientsListScreen: React.FC = () => {
           ListEmptyComponent={
             <Text style={styles.emptyText}>ไม่มีข้อมูลวัตถุดิบ</Text>
           }
-          contentContainerStyle={{ paddingBottom: 100, paddingHorizontal: 10 }}
+          contentContainerStyle={{ paddingBottom: 100, paddingHorizontal: 16 }}
         />
       )}
+
+      {/* 🔸 ปุ่มเพิ่มวัตถุดิบ */}
+      <TouchableOpacity
+        style={styles.addButton}
+        onPress={() => console.log("เพิ่มวัตถุดิบใหม่")}
+      >
+        <Text style={styles.addButtonText}>+</Text>
+      </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9f9f9" },
-  loader: { flex: 1, justifyContent: "center", alignItems: "center" },
+  container: { flex: 1, backgroundColor: "#fff" },
+
+  header: {
+    paddingTop: 50,
+    paddingBottom: 12,
+    backgroundColor: "#fff",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  headerTitle: {
+    fontSize: 22,
+    textAlign: "left",
+    paddingLeft: 10 ,
+    fontWeight: "bold",
+    color: "#333",
+  },
+  iconButton: {
+    position: "absolute",
+    right: 20,
+    top: 52,
+  },
+
   categoryBar: {
     flexDirection: "row",
     justifyContent: "space-around",
-    paddingVertical: 10,
+    paddingVertical: 12,
     backgroundColor: "#fff",
-    elevation: 2,
+    borderBottomWidth: 1,
+    borderColor: "#eee",
+    marginBottom: 20,
   },
   categoryButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
     borderRadius: 20,
+    backgroundColor: "#f5f5f5",
   },
   categorySelected: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: "#FF7A00",
   },
   categoryText: {
-    color: "gray",
-    fontSize: 16,
+    color: "#666",
+    fontSize: 15,
   },
   categoryTextActive: {
     color: "#fff",
     fontWeight: "bold",
   },
+
+  loader: { flex: 1, justifyContent: "center", alignItems: "center" },
+
   card: {
     flexDirection: "row",
     backgroundColor: "#fff",
-    borderRadius: 12,
-    marginBottom: 12,
+    borderRadius: 15,
+    marginBottom: 15,
     overflow: "hidden",
     shadowColor: "#000",
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   image: {
-    width: 100,
-    height: 100,
+    width: 110,
+    height: 110,
+    borderTopLeftRadius: 15,
+    borderBottomLeftRadius: 15,
   },
   info: {
     flex: 1,
-    padding: 10,
+    padding: 12,
     justifyContent: "center",
   },
   name: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "bold",
     color: "#333",
+    marginBottom: 4,
   },
   text: {
     fontSize: 14,
     color: "#555",
+    marginVertical: 2,
   },
   expire: {
-    fontSize: 14,
-    color: "red",
+    fontSize: 13,
+    color: "#E53935",
     marginTop: 4,
   },
   emptyText: {
     textAlign: "center",
-    color: "#777",
+    color: "#999",
     marginTop: 40,
+  },
+
+  addButton: {
+    position: "absolute",
+    bottom: 25,
+    right: 25,
+    backgroundColor: "#FF7A00",
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
+  },
+  addButtonText: {
+    color: "#fff",
+    fontSize: 32,
+    fontWeight: "bold",
+    marginTop: -4,
   },
 });
 
